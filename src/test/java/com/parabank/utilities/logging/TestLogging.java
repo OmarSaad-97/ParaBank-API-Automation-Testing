@@ -1,4 +1,4 @@
-package com.api.utilities.logging;
+package com.parabank.utilities.logging;
 
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;

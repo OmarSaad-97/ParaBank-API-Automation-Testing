@@ -1,4 +1,4 @@
-package com.api.utilities.filters;
+package com.parabank.utilities.filters;
 
 import io.restassured.filter.Filter;
 import io.restassured.filter.FilterContext;

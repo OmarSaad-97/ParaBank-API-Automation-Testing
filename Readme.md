@@ -54,7 +54,7 @@ api-framework/
 1. Clone the repository:
    ```bash
    git clone https://github.com/YOUR_USERNAME/api-framework.git
-   cd api-framework
+   cd parabank-framework
    ```
 2. Open the properties file for the environment you want, such as `src/test/resources/config/qa.properties`, and set the base URI and any credentials it needs.
 3. Run the tests:

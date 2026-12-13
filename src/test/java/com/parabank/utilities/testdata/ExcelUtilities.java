@@ -1,6 +1,6 @@
-package com.api.utilities.testdata;
+package com.parabank.utilities.testdata;
 
-import com.ui.base.BaseUtility;
+
 import org.apache.poi.ss.usermodel.Cell;
 import org.apache.poi.ss.usermodel.CellType;
 import org.apache.poi.ss.usermodel.Sheet;
@@ -10,7 +10,7 @@ import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 import java.io.FileInputStream;
 import java.io.IOException;
 
-public class ExcelUtilities extends BaseUtility {
+public class ExcelUtilities  {
 
     private static Workbook workbook;
     private static Sheet sheet;

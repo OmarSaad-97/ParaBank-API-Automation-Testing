@@ -25,7 +25,7 @@
 
     <Loggers>
         <!-- Your framework code: more detail -->
-        <Logger name="com.yourcompany.framework" level="debug" additivity="false">
+        <Logger name="com.parabank" level="debug" additivity="false">
             <AppenderRef ref="Console"/>
             <AppenderRef ref="File"/>
         </Logger>

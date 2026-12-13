@@ -1,13 +1,11 @@
-package com.api.utilities.config;
-
-import com.ui.base.BaseUtility;
+package com.parabank.utilities.config;
 
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.Properties;
 
 //public final means the class can't be subclassed. It's a utility class, so there's no reason to extend it.
-public final class ConfigReader extends BaseUtility {
+public final class ConfigReader  {
 
     private static final String FILE_NAME = "config.properties";
     private static final Properties PROPS = new Properties();
