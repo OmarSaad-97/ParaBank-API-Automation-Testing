@@ -31,11 +31,17 @@ jobs:
 
       - name: Log in as default user
         run: |
-          curl -s -f -o login-response.txt \
+          HTTP_CODE=$(curl -s -o login-response.txt -w "%{http_code}" \
             -H "Accept: application/json" \
-            -w "HTTP %{http_code}\n" \
-            "$PARABANK_URL/services/bank/login/john/demo"
+            "$PARABANK_URL/services/bank/login/john/demo")
+          echo "HTTP status: $HTTP_CODE"
+          echo "Response body:"
           cat login-response.txt
+          echo
+          if [ "$HTTP_CODE" != "200" ]; then
+            echo "Login failed for john"
+            exit 1
+          fi
 
       - name: Run tests
         run: mvn -B clean test -Dgroups=AccountServices
