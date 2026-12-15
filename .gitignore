@@ -1,40 +1,36 @@
+# Maven build output (classes, Surefire reports, Allure results, logs)
 target/
-logs/
-!.mvn/wrapper/maven-wrapper.jar
-!**/src/main/**/target/
-!**/src/test/**/target/
-.kotlin
 
-### IntelliJ IDEA ###
-.idea/modules.xml
-.idea/jarRepositories.xml
-.idea/compiler.xml
-.idea/libraries/
-*.iws
+# Allure CLI downloaded by the allure-maven plugin
+.allure/
+
+# IntelliJ IDEA
+.idea/
 *.iml
 *.ipr
+*.iws
+out/
 
-### Eclipse ###
-.apt_generated
+# Eclipse and VS Code
 .classpath
-.factorypath
 .project
-.settings
-.springBeans
-.sts4-cache
-
-### NetBeans ###
-/nbproject/private/
-/nbbuild/
-/dist/
-/nbdist/
-/.nb-gradle/
-build/
-!**/src/main/**/build/
-!**/src/test/**/build/
-
-### VS Code ###
+.settings/
 .vscode/
 
-### Mac OS ###
+# OS files
 .DS_Store
+Thumbs.db
+desktop.ini
+
+# Logs and local CI output
+*.log
+ci-report/
+ci-logs/
+ci-results/
+ci-fail.log
+login-response.txt
+
+# Secrets: never commit credentials
+.env
+*.pem
+*.key
