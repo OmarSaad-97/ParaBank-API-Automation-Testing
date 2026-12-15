@@ -33,7 +33,7 @@ jobs:
         run: |
           HTTP_CODE=$(curl -s -o login-response.txt -w "%{http_code}" \
             -H "Accept: application/json" \
-            "$PARABANK_URL/services/bank/login/john/demo")
+            "https://parabank.parasoft.com/parabank/services/bank/login/john/demo")
           echo "HTTP status: $HTTP_CODE"
           echo "Response body:"
           cat login-response.txt
