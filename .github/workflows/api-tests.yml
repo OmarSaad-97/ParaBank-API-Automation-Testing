@@ -27,10 +27,7 @@ jobs:
         run: curl -s -f -o /dev/null "https://parabank.parasoft.com/parabank/index.htm"
 
       - name: Reset test data
-        run: |
-          curl -s -f -X POST \
-            --data "action=INIT" \
-            "$PARABANK_URL/db.htm"
+        run: curl -v -X POST --data "action=INIT" "https://parabank.parasoft.com/parabank/db.htm"
 
       - name: Run tests
         run: mvn -B clean test -Dgroups=AccountServices
