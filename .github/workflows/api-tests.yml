@@ -29,6 +29,14 @@ jobs:
       - name: Reset test data
         run: curl -v -X POST --data "action=INIT" "https://parabank.parasoft.com/parabank/db.htm"
 
+      - name: Log in as default user
+        run: |
+          curl -s -f -o login-response.txt \
+            -H "Accept: application/json" \
+            -w "HTTP %{http_code}\n" \
+            "$PARABANK_URL/services/bank/login/john/demo"
+          cat login-response.txt
+
       - name: Run tests
         run: mvn -B clean test -Dgroups=AccountServices
 
