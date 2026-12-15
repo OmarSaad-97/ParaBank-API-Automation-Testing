@@ -10,7 +10,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
-      base.uri: https://parabank.parasoft.com/parabank/services/bank
+      PARABANK_URL: https://parabank.parasoft.com/parabank/services/bank
 
     steps:
       - name: Check out code
