@@ -5,10 +5,10 @@ public class TransactionResponse {
     private int accountId;
     private String  type;
     private String date;
-    private int   amount ;
+    private double   amount ;
     private String description;
 
-    public TransactionResponse(int id, int accountId, String type, String date, int amount, String description) {
+    public TransactionResponse(int id, int accountId, String type, String date, double amount, String description) {
         this.id = id;
         this.accountId = accountId;
         this.type = type;
@@ -28,11 +28,11 @@ public class TransactionResponse {
         this.description = description;
     }
 
-    public int getAmount() {
+    public double getAmount() {
         return amount;
     }
 
-    public void setAmount(int amount) {
+    public void setAmount(double amount) {
         this.amount = amount;
     }
 

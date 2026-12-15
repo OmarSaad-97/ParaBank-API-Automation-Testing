@@ -4,9 +4,9 @@ public class AccountResponse {
     private int id;
     private int customerId;
     private String type;
-    private int balance;
+    private double balance;
 
-    public AccountResponse(int balance, String type, int customerId, int id) {
+    public AccountResponse(double balance, String type, int customerId, int id) {
         this.balance = balance;
         this.type = type;
         this.customerId = customerId;
@@ -40,11 +40,11 @@ public class AccountResponse {
         this.type = type;
     }
 
-    public int getBalance() {
+    public double getBalance() {
         return balance;
     }
 
-    public void setBalance(int balance) {
+    public void setBalance(double balance) {
         this.balance = balance;
     }
 

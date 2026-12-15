@@ -1,0 +1,58 @@
+name: API Tests
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  api-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      PARABANK_URL: https://parabank.parasoft.com/parabank
+
+    steps:
+      - name: Check out code
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'        # match the JDK you use locally
+          distribution: temurin
+          cache: maven
+
+      - name: Check ParaBank is reachable
+        run: curl -s -f -o /dev/null "$PARABANK_URL/index.htm"
+
+      - name: Reset test data
+        run: curl -s -f -o /dev/null "https://parabank.parasoft.com/parabank/db.htm"  # replace with your URL from Step 4
+
+      - name: Run tests
+        run: mvn -B clean test -Dgroups=AccountServices
+
+      - name: Generate Allure report
+        if: always()
+        run: mvn -B allure:report
+
+      - name: Upload Allure results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: allure-results
+          path: target/allure-results
+
+      - name: Upload Allure report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: allure-report
+          path: target/site/allure-maven-plugin
+
+      - name: Upload logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: logs
+          path: target/logs

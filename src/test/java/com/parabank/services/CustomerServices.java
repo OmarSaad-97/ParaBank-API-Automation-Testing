@@ -1,19 +1,17 @@
 package com.parabank.services;
 
 import com.parabank.base.BaseService;
-import com.parabank.models.response.AccountResponse;
+import com.parabank.utilities.config.ConfigReader;
 import io.restassured.response.Response;
 
-import java.util.List;
 
 public class CustomerServices extends BaseService {
 
-    private int customerID ;
-    private String BASE_PATH = "/customers/";
+    private static final String CUSTOMERS_BASE_PATH = ConfigReader.get("customers.base.path");
 
     public Response getCustomerAccounts(int customerID) {
 
-        return getRequest(BASE_PATH + customerID +"/accounts");
+        return get(CUSTOMERS_BASE_PATH + customerID +"/accounts");
 
     }
 

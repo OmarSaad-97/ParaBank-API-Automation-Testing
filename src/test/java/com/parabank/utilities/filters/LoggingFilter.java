@@ -10,20 +10,21 @@ import org.apache.logging.log4j.Logger;
 
 public class LoggingFilter implements Filter {
 
-    private static final Logger log = LogManager.getLogger(LoggingFilter.class);
+    public static final Logger log = LogManager.getLogger(LoggingFilter.class);
 
     @Override
     public Response filter(FilterableRequestSpecification requestSpec, FilterableResponseSpecification responseSpec, FilterContext ctx) {
 
-        log.info("Base_URI: {}",requestSpec.getBaseUri());
+        log.info("URI: {}",requestSpec.getURI());
         log.info("Request Headers: {}",requestSpec.getHeaders());
         log.info("Request Body:"+ requestSpec.getBody());
+
 
         Response response = ctx.next(requestSpec,responseSpec);
 
         log.info("Status Code: {}",response.getStatusCode());
-        log.info("Response Headers: {}",response.getHeaders());
-        log.info("Response Body:"+ response.getBody().prettyPrint());
+        //log.info("Response Headers: {}",response.getHeaders());
+        log.info("Response Body:"+ response.getBody().asPrettyString());
 
         return response;//test for assertions
 
