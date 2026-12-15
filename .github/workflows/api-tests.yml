@@ -24,7 +24,7 @@ jobs:
           cache: maven
 
       - name: Check ParaBank is reachable
-        run: curl -s -f -o /dev/null "$PARABANK_URL/index.htm"
+        run: curl -s -f -o /dev/null "https://parabank.parasoft.com/parabank/index.htm"
 
       - name: Reset test data
         run: |
