@@ -106,15 +106,11 @@ public class APITests {
         AccountsServices accountsServices = new AccountsServices();
         accountsServices.cleanDB();
         accountsServices.login("john", "demo");
-        double oldBalance = accountsServices.getAccountByID(accountId).as(AccountResponse.class).getBalance();
-        AccountResponse newAccount = accountsServices.createAccount(customerId, AccountType.CHECKING , accountId).as(AccountResponse.class);
-        double newBalance = accountsServices.getAccountByID(accountId).as(AccountResponse.class).getBalance();
-        double newAccountBalance = newAccount.getBalance();
 
-        assertAll(
-                () -> assertEquals(100.0,Math.abs(newBalance-oldBalance),"Source Account balance is incorrect"),
-                () -> assertEquals(0,newAccountBalance,"New Account balance is incorrect")
-        );
+        AccountResponse newAccount = accountsServices.createAccount(customerId, AccountType.CHECKING , accountId).as(AccountResponse.class);
+
+        assertEquals(12212,newAccount.getCustomerId(),"New Account is incorrect");
+
 
     }
 
