@@ -63,7 +63,7 @@ jobs:
         uses: actions/upload-artifact@v7.0.2
         with:
           name: allure-report
-          path: target/allure-results
+          path: target/allure-reports
 
       - name: Upload logs
         if: always()
@@ -71,3 +71,35 @@ jobs:
         with:
           name: logs
           path: target/logs
+
+  deploy-report:
+    needs: api-tests
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push' && always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+
+    steps:
+      - name: Download Allure report
+        uses: actions/download-artifact@v4
+        with:
+          name: allure-report
+          path: allure-report
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v4
+        with:
+          path: allure-report
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
