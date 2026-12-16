@@ -2,11 +2,10 @@ package com.parabank.tests;
 
 import com.parabank.models.request.Address;
 import com.parabank.models.request.PayeeRequest;
-import com.parabank.models.response.AccountResponse;
-import com.parabank.models.response.BillPayResponse;
-import com.parabank.models.response.TransactionResponse;
+import com.parabank.models.response.*;
 import com.parabank.services.AccountsServices;
 import com.parabank.services.CustomerServices;
+import com.parabank.services.PositionServices;
 import com.parabank.utilities.config.ConfigReader;
 import com.parabank.utilities.enums.AccountType;
 import com.parabank.utilities.helpers.HelperMethods;
@@ -16,44 +15,60 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
-import java.time.Instant;
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
 import java.time.format.DateTimeFormatter;
-import java.util.ArrayList;
 import java.util.List;
-import java.util.stream.Collectors;
 
 import static com.parabank.utilities.filters.LoggingFilter.log;
-import static com.parabank.utilities.helpers.HelperMethods.*;
+import static com.parabank.utilities.helpers.HelperMethods.convertDateToLocalDateS;
 import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
-@Tag("AccountServices")
-public class AccountServicesTests {
+public class APITests {
 
     int accountId = ConfigReader.getInt("account.id");
     int customerId = ConfigReader.getInt("customer.id");
 
-    
     @Test
-    @DisplayName("Display Account Details using Account ID")
-    public void testGetAccountByID()
+    @DisplayName("Login with default account")
+    public void testLogin()
     {
 
         AccountsServices accountsServices = new AccountsServices();
+        accountsServices.cleanDB();
+        accountsServices.login("john", "demo");
+
+    }
+
+
+    @Test
+    @Tag("Accounts")
+    @DisplayName("Display Account Details using Account ID")
+    public void testGetAccountByID()
+    {
+        AccountsServices accountsServices = new AccountsServices();
+        accountsServices.cleanDB();
+        accountsServices.login("john", "demo");
+
         Response response = accountsServices.getAccountByID(accountId);
         AccountResponse account = response.as(AccountResponse.class);
 
         assertEquals(customerId, account.getCustomerId());
     }
 
-    
+
     @Test
+    @Tag("Accounts")
+    @Tag("Transactions")
     @DisplayName("Display the Account's Transactions")
     public void testGetAccountTransactions()
     {
 
         AccountsServices accountsServices = new AccountsServices();
+        accountsServices.cleanDB();
+        accountsServices.login("john", "demo");
         Response response = accountsServices.getAccountTransactions(accountId);
         List<TransactionResponse> transactions = response.jsonPath().getList(".", TransactionResponse.class);
 
@@ -64,12 +79,33 @@ public class AccountServicesTests {
 
     }
 
-    
     @Test
+    @Tag("Transactions")
+    @DisplayName("Display Transaction By ID")
+    public void testGetTransactionByID()
+    {
+
+        AccountsServices accountsServices = new AccountsServices();
+        accountsServices.cleanDB();
+        accountsServices.login("john", "demo");
+
+        TransactionResponse response= accountsServices.getAccountTransactions(accountId).jsonPath().getList(".",TransactionResponse.class).getFirst();
+        int ID =response.getId();
+        double amount = response.getAmount();
+        TransactionResponse newResponse = accountsServices.getTransactionByID(ID).as(TransactionResponse.class);
+
+        assertEquals(amount,newResponse.getAmount());
+
+    }
+
+    @Test
+    @Tag("Accounts")
     @DisplayName("Create a New Account for the Customer")
     public void testCreateNewAccount()
     {
         AccountsServices accountsServices = new AccountsServices();
+        accountsServices.cleanDB();
+        accountsServices.login("john", "demo");
         double oldBalance = accountsServices.getAccountByID(accountId).as(AccountResponse.class).getBalance();
         AccountResponse newAccount = accountsServices.createAccount(customerId, AccountType.CHECKING , accountId).as(AccountResponse.class);
         double newBalance = accountsServices.getAccountByID(accountId).as(AccountResponse.class).getBalance();
@@ -82,13 +118,16 @@ public class AccountServicesTests {
 
     }
 
-    
+
     @Test
+    @Tag("Accounts")
     @DisplayName("Deposit Money into Account")
     public void testDeposit()
     {
 
         AccountsServices accountsServices = new AccountsServices();
+        accountsServices.cleanDB();
+        accountsServices.login("john", "demo");
         double oldBalance = accountsServices.getAccountByID(accountId).as(AccountResponse.class).getBalance();
         Response response = accountsServices.deposit(accountId, 5000);
         double newBalance = accountsServices.getAccountByID(accountId).as(AccountResponse.class).getBalance();
@@ -97,13 +136,16 @@ public class AccountServicesTests {
 
     }
 
-    
+
     @Test
+    @Tag("Transactions")
     @DisplayName("Display Transactions By Amount")
     public void testGetTransactionByAmount()
     {
         double amount = 6060;
         AccountsServices accountsServices = new AccountsServices();
+        accountsServices.cleanDB();
+        accountsServices.login("john", "demo");
         accountsServices.deposit(accountId, amount);
         accountsServices.deposit(accountId, amount);
         Response response = accountsServices.getTransactionsByAmount(accountId,amount);
@@ -119,14 +161,17 @@ public class AccountServicesTests {
 
     }
 
-    
+
     @Test
+    @Tag("Transactions")
     @DisplayName("Display Transactions Within a Date Range")
     public void testGetTransactionsByDateRange()
     {
         LocalDate fromDate = LocalDate.of(2026,1,1);
         LocalDate toDate = LocalDate.of(2026,12,20);
         AccountsServices accountsServices = new AccountsServices();
+        accountsServices.cleanDB();
+        accountsServices.login("john", "demo");
         Response response = accountsServices.getTransactionsByDateRange(accountId,
                 (fromDate.format(DateTimeFormatter.ofPattern("MM-dd-yyyy")))
                 ,(toDate.format(DateTimeFormatter.ofPattern("MM-dd-yyyy"))));
@@ -140,8 +185,9 @@ public class AccountServicesTests {
 
     }
 
-    
+
     @Test
+    @Tag("Transactions")
     @DisplayName("Display Transactions By Date")
     public void testGetTransactionsByDate()
     {
@@ -152,6 +198,8 @@ public class AccountServicesTests {
         String expectedDate = "2025-12-12";
 
         AccountsServices accountsServices = new AccountsServices();
+        accountsServices.cleanDB();
+        accountsServices.login("john", "demo");
         Response response = accountsServices.getTransactionsByDate(accountId,searchDate);
         List<TransactionResponse> transactions = response.jsonPath().getList(".",TransactionResponse.class);
 
@@ -160,18 +208,21 @@ public class AccountServicesTests {
         assertAll(transactions.stream()
                 .map(transaction -> () -> assertEquals(expectedDate,
                         convertDateToLocalDateS(transaction.getDate())
-                                ,"Transaction no. "+transaction.getId()+", date is not equal to search date.")));
+                        ,"Transaction no. "+transaction.getId()+", date is not equal to search date.")));
 
 
     }
 
-    
+
     @Test
+    @Tag("Accounts")
     @DisplayName("Transfer Money Between Two Accounts")
     public void testTransfer()
     {
         AccountsServices accountsServices = new AccountsServices();
         CustomerServices customerServices = new CustomerServices();
+        accountsServices.cleanDB();
+        accountsServices.login("john", "demo");
 
         Response response = customerServices.getCustomerAccounts(ConfigReader.getInt("customer.id"));
         List<AccountResponse> responseList = response.jsonPath().getList(".", AccountResponse.class);
@@ -188,12 +239,15 @@ public class AccountServicesTests {
 
     }
 
-    
+
     @Test
+    @Tag("Accounts")
     @DisplayName("Withdraw Money from an Account")
     public void testWithdraw()
     {
         AccountsServices accountsServices = new AccountsServices();
+        accountsServices.cleanDB();
+        accountsServices.login("john", "demo");
         double oldBalance = accountsServices.getAccountByID(accountId).as(AccountResponse.class).getBalance();
         Response response = accountsServices.withdraw(accountId,353.0);
         double newBalance = accountsServices.getAccountByID(accountId).as(AccountResponse.class).getBalance();
@@ -205,14 +259,17 @@ public class AccountServicesTests {
 
     }
 
-    
+
     @Test
+    @Tag("Transactions")
     @DisplayName("Display Transactions By Month and Type")
     public void testGetTransactionsByMonthAndType()
     {
         String date = LocalDate.now(ZoneOffset.UTC).minusMonths(1).format(DateTimeFormatter.ofPattern("MM"));
         String type = "Credit";
         AccountsServices accountsServices = new AccountsServices();
+        accountsServices.cleanDB();
+        accountsServices.login("john", "demo");
         Response response =accountsServices.getTransactionsByMonthType(accountId,date,type);
         List<TransactionResponse> transactions = response.jsonPath().getList(".",TransactionResponse.class);
 
@@ -228,17 +285,21 @@ public class AccountServicesTests {
 
     }
 
-    
+
     @Test
     @DisplayName("Paying a Bill")
     public void testPayBill()
     {
+        AccountsServices accountsServices = new AccountsServices();
+        accountsServices.cleanDB();
+        accountsServices.login("john", "demo");
+
         Address address = new Address.Builder()
                 .setCity("cairo").setState("cairo").setStreet("st").setZipCode("12345").build();
         PayeeRequest payee = new PayeeRequest.Builder()
                 .setName("QATester").setAccountNumber(accountId).setAddress(address).setPhoneNumber("123456789").build();
 
-        AccountsServices accountsServices = new AccountsServices();
+
         double oldBalance = accountsServices.getAccountByID(accountId).as(AccountResponse.class).getBalance();
         Response response = accountsServices.payBill(accountId,5555,payee);
         BillPayResponse bill = response.as(BillPayResponse.class);
@@ -248,6 +309,170 @@ public class AccountServicesTests {
                 () -> assertEquals(5555,bill.getAmount(),0.01,"\n Bill amount doesn'tmatch paid amount \n"),
                 () -> assertEquals(5555,Math.abs(oldBalance-newBalance),0.01,"\n Account remaining balance is not correct \n")
         );
+    }
+
+    @Test
+    @Tag("Customers")
+    @DisplayName("Display All Customers' Accounts")
+    public void testGetCustomerAccounts()
+    {
+        AccountsServices accountsServices = new AccountsServices();
+        accountsServices.cleanDB();
+        accountsServices.login("john", "demo");
+        Response response = new CustomerServices().getCustomerAccounts(customerId);
+        List<AccountResponse> responseList = response.jsonPath().getList(".", AccountResponse.class);
+
+        assertAll(responseList.stream()
+                .map(account -> ()-> assertEquals(customerId,account.getCustomerId() )));
+        System.out.println("No. of accounts: " + responseList.size());
+    }
+
+    @Test
+    @Tag("Customers")
+    @DisplayName("Display The Customer Details")
+    public void testGetCustomerDetails()
+    {
+        AccountsServices accountsServices = new AccountsServices();
+        accountsServices.cleanDB();
+        accountsServices.login("john", "demo");
+
+        Response response = new CustomerServices().getCustomerDetails(customerId);
+        CustomerDetailsResponse customer = response.as(CustomerDetailsResponse.class);
+
+        assertAll(
+                ()-> assertEquals("John",customer.getFirstName(),"First name is incorrect"),
+                ()-> assertEquals("Smith",customer.getLastName(),"Last name is incorrect")
+        );
+
+    }
+
+
+    @Test
+    @Tag("Customers")
+    @DisplayName("Update The Customers' Details")
+    public void testUpdateCustomerInfo()
+    {
+        AccountsServices accountsServices = new AccountsServices();
+        accountsServices.cleanDB();
+        accountsServices.login("john", "demo");
+
+        Address address = new Address.Builder().setCity("New York").setState("New York").setStreet("101").setZipCode("123456").build();
+        CustomerServices customerServices = new CustomerServices();
+        customerServices.updateCustomerInfo(
+                customerId,"John","Smith", address.getStreet(),
+                address.getCity(), address.getState(), address.getZipCode(), "201234567","123456789","john","demo");
+        CustomerDetailsResponse response = customerServices.getCustomerDetails(customerId).as(CustomerDetailsResponse.class);
+
+        assertEquals("101",response.getAddress().getStreet(),"Last name is not updated");
+
+
+    }
+
+    @Test
+    @Tag("Customers")
+    @Tag("Positions")
+    @DisplayName("Display The Customers' Positions")
+    public void testGetCustomerPositions() {
+
+        AccountsServices accountsServices = new AccountsServices();
+        accountsServices.cleanDB();
+        accountsServices.login("john", "demo");
+
+        Response response = new PositionServices().getCustomerPositions(customerId);
+        List<PositionResponse> positions = response.jsonPath().getList(".", PositionResponse.class);
+
+        assertAll(positions.stream().map(position ->
+                () -> assertEquals(customerId, position.getCustomerId(), "The Position's Customer ID is incorrect"))
+        );
+        System.out.println("No. of positions: " + positions.size());
+
+    }
+
+    @Test
+    @Tag("Positions")
+    @DisplayName("Buy a Position")
+    public void testBuyPosition() {
+
+        AccountsServices accountsServices = new AccountsServices();
+        accountsServices.cleanDB();
+        accountsServices.login("john", "demo");
+
+        Response response = new PositionServices().buyPosition(
+                customerId, accountId,"TestPosition","TP",32, BigDecimal.valueOf(1050.55));
+
+        List<PositionResponse> positions = response.jsonPath().getList(".", PositionResponse.class);
+        PositionResponse newPosition = positions.getLast();
+
+        assertEquals("TestPosition", newPosition.getName(), "The New Position is incorrect");
+
+    }
+
+
+    @Test
+    @Tag("Positions")
+    @DisplayName("Sell a Position")
+    public void testSellPosition() {
+
+        AccountsServices accountsServices = new AccountsServices();
+        accountsServices.cleanDB();
+        accountsServices.login("john", "demo");
+
+        PositionServices positionServices = new PositionServices();
+        List<PositionResponse> originalPositions = positionServices.getCustomerPositions(customerId).jsonPath().getList(".", PositionResponse.class);
+        int originalPositionsSize = originalPositions.size();
+        PositionResponse lastPosition = originalPositions.getLast();
+
+        Response response = positionServices.sellPosition(
+                customerId,accountId,lastPosition.getPositionId(),lastPosition.getShares(),lastPosition.getPurchasePrice());
+
+        List<PositionResponse> newPositions = response.jsonPath().getList(".", PositionResponse.class);
+        int newPositionsSize = newPositions.size();
+        PositionResponse lastNewPosition = newPositions.getLast();
+
+        assertAll(
+                () -> assertEquals(1, (originalPositionsSize-newPositionsSize), "The Position is not Sold"),
+                () -> assertTrue(lastNewPosition.getPositionId() != lastPosition.getPositionId())
+        );
+
+    }
+
+    @Test
+    @Tag("Positions")
+    @DisplayName("Display a Position by ID")
+    public void testGetPositionByID() {
+
+        AccountsServices accountsServices = new AccountsServices();
+        accountsServices.cleanDB();
+        accountsServices.login("john", "demo");
+
+        PositionServices positionServices = new PositionServices();
+        List<PositionResponse> originalPositions = positionServices.getCustomerPositions(customerId).jsonPath().getList(".", PositionResponse.class);
+        int lastPositionID = originalPositions.getLast().getPositionId();
+
+        PositionResponse position = positionServices.getPositionByID(lastPositionID).as(PositionResponse.class);
+
+        assertEquals(lastPositionID, position.getPositionId(), "The Position is not Correct");
+
+    }
+
+    @Test
+    @Disabled
+    @Tag("Positions")
+    @DisplayName("Display a Position by ID Within Date Range (Bugged)")
+    public void testGetPositionByIdAndDateRange() {
+
+        AccountsServices accountsServices = new AccountsServices();
+        accountsServices.cleanDB();
+        accountsServices.login("john", "demo");
+
+        PositionServices positionServices = new PositionServices();
+        Response response = positionServices
+                .getPositionByIDandDate(12345, "11-11-2024", "11-11-2027");
+
+        assertTrue(response.statusCode() == 200, "Position Not Found");
+        PositionResponse position = response.as(PositionResponse.class);
+        assertEquals(12345, position.getPositionId(), response.body().asPrettyString());
+
     }
 
 }

@@ -13,6 +13,8 @@ public class Address {
         this.zipCode = zipCode;
     }
 
+    public Address() {}
+
     public String getStreet() { return street; }
     public void setStreet(String street) { this.street = street; }
 

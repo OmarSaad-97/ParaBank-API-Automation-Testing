@@ -11,12 +11,28 @@ import java.util.Map;
 public class AccountsServices extends BaseService {
     private static final String ACCOUNTS_BASE_PATH = ConfigReader.get("accounts.base.path");
 
+    public void initializeDB(){
+        get("/initializeDB");
+    }
+
+    public void cleanDB(){
+        get("/cleanDB");
+    }
+
+    public Response login(String username, String password){
+        return get("/login/"+username+"/"+password);
+    }
+
     public Response getAccountByID(int accountID){
         return get(ACCOUNTS_BASE_PATH + accountID);
     }
 
     public Response getAccountTransactions(int accountID){
         return get(ACCOUNTS_BASE_PATH + accountID + "/transactions");
+    }
+
+    public Response getTransactionByID(int transactionID){
+        return get("/transactions/" + transactionID);
     }
 
     public Response getTransactionsByAmount(int accountID, double amount){
