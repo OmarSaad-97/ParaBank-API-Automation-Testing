@@ -30,7 +30,7 @@ public class CustomerServices extends BaseService {
                                        String street, String city, String state, String zipCode,
                                        String phoneNumber, String ssn, String username, String password) {
 
-        return post(CUSTOMERS_BASE_PATH + "/update/"+ customerId ,Map.of(
+        return post(CUSTOMERS_BASE_PATH + "update/"+ customerId ,Map.of(
                 "firstName", firstName,
                 "lastName", lastName,
                 "street", street,

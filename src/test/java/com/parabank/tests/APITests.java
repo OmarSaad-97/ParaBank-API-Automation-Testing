@@ -10,10 +10,7 @@ import com.parabank.utilities.config.ConfigReader;
 import com.parabank.utilities.enums.AccountType;
 import com.parabank.utilities.helpers.HelperMethods;
 import io.restassured.response.Response;
-import org.junit.jupiter.api.Disabled;
-import org.junit.jupiter.api.DisplayName;
-import org.junit.jupiter.api.Tag;
-import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.*;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -31,14 +28,27 @@ public class APITests {
     int accountId = ConfigReader.getInt("account.id");
     int customerId = ConfigReader.getInt("customer.id");
 
+    @BeforeEach
+    public void setup() {
+
+        AccountsServices accountsServices = new AccountsServices();
+        accountsServices.cleanDB();
+        accountsServices.login("john", "demo");
+        
+    }
+
     @Test
     @DisplayName("Login with default account")
     public void testLogin()
     {
 
         AccountsServices accountsServices = new AccountsServices();
-        accountsServices.cleanDB();
-        accountsServices.login("john", "demo");
+        Response response = accountsServices.login("john", "demo");
+        CustomerDetailsResponse account = response.as(CustomerDetailsResponse.class);
+
+        assertEquals(200,response.getStatusCode());
+        assertEquals("John", account.getFirstName());
+        assertEquals(12212, account.getId());
 
     }
 
@@ -49,12 +59,11 @@ public class APITests {
     public void testGetAccountByID()
     {
         AccountsServices accountsServices = new AccountsServices();
-        accountsServices.cleanDB();
-        accountsServices.login("john", "demo");
 
         Response response = accountsServices.getAccountByID(accountId);
         AccountResponse account = response.as(AccountResponse.class);
 
+        assertEquals(200,response.getStatusCode());
         assertEquals(customerId, account.getCustomerId());
     }
 
@@ -67,11 +76,12 @@ public class APITests {
     {
 
         AccountsServices accountsServices = new AccountsServices();
-        accountsServices.cleanDB();
-        accountsServices.login("john", "demo");
+        
+        
         Response response = accountsServices.getAccountTransactions(accountId);
         List<TransactionResponse> transactions = response.jsonPath().getList(".", TransactionResponse.class);
 
+        assertEquals(200,response.getStatusCode());
         assertFalse(transactions.isEmpty(), "Transactions list is empty");
         assertAll(transactions.stream()
                 .map( transaction-> () -> assertEquals(accountId,transaction.getAccountId(),
@@ -86,14 +96,16 @@ public class APITests {
     {
 
         AccountsServices accountsServices = new AccountsServices();
-        accountsServices.cleanDB();
-        accountsServices.login("john", "demo");
+        
+        
 
-        TransactionResponse response= accountsServices.getAccountTransactions(accountId).jsonPath().getList(".",TransactionResponse.class).getFirst();
-        int ID =response.getId();
-        double amount = response.getAmount();
+        Response response = accountsServices.getAccountTransactions(accountId);
+        TransactionResponse transaction = response.jsonPath().getList(".",TransactionResponse.class).getFirst();
+        int ID =transaction.getId();
+        double amount = transaction.getAmount();
         TransactionResponse newResponse = accountsServices.getTransactionByID(ID).as(TransactionResponse.class);
 
+        assertEquals(200,response.getStatusCode());
         assertEquals(amount,newResponse.getAmount());
 
     }
@@ -104,11 +116,13 @@ public class APITests {
     public void testCreateNewAccount()
     {
         AccountsServices accountsServices = new AccountsServices();
-        accountsServices.cleanDB();
-        accountsServices.login("john", "demo");
+        
+        
 
-        AccountResponse newAccount = accountsServices.createAccount(customerId, AccountType.CHECKING , accountId).as(AccountResponse.class);
+        Response response = accountsServices.createAccount(customerId, AccountType.CHECKING , accountId);
+        AccountResponse newAccount = response.as(AccountResponse.class);
 
+        assertEquals(200,response.getStatusCode());
         assertEquals(12212,newAccount.getCustomerId(),"New Account is incorrect");
 
 
@@ -122,12 +136,13 @@ public class APITests {
     {
 
         AccountsServices accountsServices = new AccountsServices();
-        accountsServices.cleanDB();
-        accountsServices.login("john", "demo");
+        
+        
         double oldBalance = accountsServices.getAccountByID(accountId).as(AccountResponse.class).getBalance();
         Response response = accountsServices.deposit(accountId, 5000);
         double newBalance = accountsServices.getAccountByID(accountId).as(AccountResponse.class).getBalance();
 
+        assertEquals(200,response.getStatusCode());
         assertEquals(5000,Math.abs(oldBalance-newBalance),"Account balance is incorrect");
 
     }
@@ -140,14 +155,15 @@ public class APITests {
     {
         double amount = 6060;
         AccountsServices accountsServices = new AccountsServices();
-        accountsServices.cleanDB();
-        accountsServices.login("john", "demo");
+        
+        
         accountsServices.deposit(accountId, amount);
         accountsServices.deposit(accountId, amount);
         Response response = accountsServices.getTransactionsByAmount(accountId,amount);
         List<TransactionResponse> transactions = response.jsonPath().getList(".",TransactionResponse.class);
         log.info("No. of Transactions with Amount ({}) are {}",amount,transactions.size());
 
+        assertEquals(200,response.getStatusCode());
         assertAll(transactions.stream().map(
                 transaction -> () -> assertEquals(accountId,transaction.getAccountId(),
                         "Transaction no."+transaction.getId()+"doesn't belong to this account")));
@@ -164,18 +180,22 @@ public class APITests {
     public void testGetTransactionsByDateRange()
     {
         LocalDate fromDate = LocalDate.of(2026,1,1);
-        LocalDate toDate = LocalDate.of(2026,12,20);
+        LocalDate toDate = LocalDate.of(2027,12,20);
         AccountsServices accountsServices = new AccountsServices();
-        accountsServices.cleanDB();
-        accountsServices.login("john", "demo");
+        
+        
         Response response = accountsServices.getTransactionsByDateRange(accountId,
                 (fromDate.format(DateTimeFormatter.ofPattern("MM-dd-yyyy")))
                 ,(toDate.format(DateTimeFormatter.ofPattern("MM-dd-yyyy"))));
         List<TransactionResponse> responseList = response.jsonPath().getList(".",TransactionResponse.class);
 
+
+
         List<String> unixDates = responseList.stream().map(TransactionResponse::getDate).toList();
         List<LocalDate> dates = unixDates.stream().map(HelperMethods::convertDateToLocalDate).toList();
 
+        assertEquals(200,response.getStatusCode());
+        assertFalse(responseList.isEmpty());
         assertAll(dates.stream().map(date -> () -> assertTrue(date.isAfter(fromDate) && date.isBefore(toDate),
                 "Transaction Date is not between " + fromDate + " and " + toDate)));
 
@@ -194,13 +214,13 @@ public class APITests {
         String expectedDate = "2025-12-12";
 
         AccountsServices accountsServices = new AccountsServices();
-        accountsServices.cleanDB();
-        accountsServices.login("john", "demo");
+        
+        
         Response response = accountsServices.getTransactionsByDate(accountId,searchDate);
         List<TransactionResponse> transactions = response.jsonPath().getList(".",TransactionResponse.class);
 
+        assertEquals(200,response.getStatusCode());
         assertFalse(transactions.isEmpty(), "No transactions returned");
-
         assertAll(transactions.stream()
                 .map(transaction -> () -> assertEquals(expectedDate,
                         convertDateToLocalDateS(transaction.getDate())
@@ -217,19 +237,20 @@ public class APITests {
     {
         AccountsServices accountsServices = new AccountsServices();
         CustomerServices customerServices = new CustomerServices();
-        accountsServices.cleanDB();
-        accountsServices.login("john", "demo");
+        
+        
 
         Response response = customerServices.getCustomerAccounts(ConfigReader.getInt("customer.id"));
         List<AccountResponse> responseList = response.jsonPath().getList(".", AccountResponse.class);
         int toAccountId = responseList.get(1).getId();
         double toAccountOldBalance = responseList.get(1).getBalance();
 
-        accountsServices.transfer(accountId,toAccountId,3333);
+        response = accountsServices.transfer(accountId,toAccountId,3333);
 
         AccountResponse account = accountsServices.getAccountByID(toAccountId).as(AccountResponse.class);
         double toAccountNewBalance = account.getBalance();
 
+        assertEquals(200,response.getStatusCode());
         assertEquals(3333,Math.abs(toAccountNewBalance-toAccountOldBalance),0.01,"Account balance is incorrect");
 
 
@@ -242,12 +263,13 @@ public class APITests {
     public void testWithdraw()
     {
         AccountsServices accountsServices = new AccountsServices();
-        accountsServices.cleanDB();
-        accountsServices.login("john", "demo");
+        
+        
         double oldBalance = accountsServices.getAccountByID(accountId).as(AccountResponse.class).getBalance();
         Response response = accountsServices.withdraw(accountId,353.0);
         double newBalance = accountsServices.getAccountByID(accountId).as(AccountResponse.class).getBalance();
 
+        assertEquals(200,response.getStatusCode());
         assertEquals(353,Math.abs(oldBalance-newBalance),"\n Balance is not correct \n");
         assertEquals("Successfully withdrew $353.0 from account #"+accountId,
                 (response.asPrettyString()),"\n Balance is not correct \n");
@@ -264,17 +286,19 @@ public class APITests {
         String date = LocalDate.now(ZoneOffset.UTC).minusMonths(1).format(DateTimeFormatter.ofPattern("MM"));
         String type = "Credit";
         AccountsServices accountsServices = new AccountsServices();
-        accountsServices.cleanDB();
-        accountsServices.login("john", "demo");
+        
+        
         Response response =accountsServices.getTransactionsByMonthType(accountId,date,type);
         List<TransactionResponse> transactions = response.jsonPath().getList(".",TransactionResponse.class);
 
+        assertFalse(transactions.isEmpty());
         log.info("No. of Transactions with Month ({}) and Type ({}) are {}",date,type,transactions.size());
 
 //        assertAll(transactions.stream().map(
 //                transaction -> () -> assertEquals(date,
 //                        convertDateToLocalDate(transaction.getDate()).format(DateTimeFormatter.ofPattern("MM")),
 //                        "Transaction no."+transaction.getId()+"doesn't belong to this account")));
+        assertEquals(200,response.getStatusCode());
         assertAll(transactions.stream().map(
                 transaction -> () -> assertEquals(type,transaction.getType(),
                         "Transaction no."+transaction.getId()+"doesn't belong to this account")));
@@ -287,8 +311,8 @@ public class APITests {
     public void testPayBill()
     {
         AccountsServices accountsServices = new AccountsServices();
-        accountsServices.cleanDB();
-        accountsServices.login("john", "demo");
+        
+        
 
         Address address = new Address.Builder()
                 .setCity("cairo").setState("cairo").setStreet("st").setZipCode("12345").build();
@@ -301,6 +325,7 @@ public class APITests {
         BillPayResponse bill = response.as(BillPayResponse.class);
         double newBalance = accountsServices.getAccountByID(accountId).as(AccountResponse.class).getBalance();
 
+        assertEquals(200,response.getStatusCode());
         assertAll(
                 () -> assertEquals(5555,bill.getAmount(),0.01,"\n Bill amount doesn'tmatch paid amount \n"),
                 () -> assertEquals(5555,Math.abs(oldBalance-newBalance),0.01,"\n Account remaining balance is not correct \n")
@@ -313,14 +338,15 @@ public class APITests {
     public void testGetCustomerAccounts()
     {
         AccountsServices accountsServices = new AccountsServices();
-        accountsServices.cleanDB();
-        accountsServices.login("john", "demo");
         Response response = new CustomerServices().getCustomerAccounts(customerId);
         List<AccountResponse> responseList = response.jsonPath().getList(".", AccountResponse.class);
 
+        log.info("No. of accounts: {}" , responseList.size());
+
+        assertEquals(200,response.getStatusCode());
         assertAll(responseList.stream()
                 .map(account -> ()-> assertEquals(customerId,account.getCustomerId() )));
-        System.out.println("No. of accounts: " + responseList.size());
+
     }
 
     @Test
@@ -329,12 +355,13 @@ public class APITests {
     public void testGetCustomerDetails()
     {
         AccountsServices accountsServices = new AccountsServices();
-        accountsServices.cleanDB();
-        accountsServices.login("john", "demo");
+        
+        
 
         Response response = new CustomerServices().getCustomerDetails(customerId);
         CustomerDetailsResponse customer = response.as(CustomerDetailsResponse.class);
 
+        assertEquals(200,response.getStatusCode());
         assertAll(
                 ()-> assertEquals("John",customer.getFirstName(),"First name is incorrect"),
                 ()-> assertEquals("Smith",customer.getLastName(),"Last name is incorrect")
@@ -349,17 +376,22 @@ public class APITests {
     public void testUpdateCustomerInfo()
     {
         AccountsServices accountsServices = new AccountsServices();
-        accountsServices.cleanDB();
-        accountsServices.login("john", "demo");
+        
+        
 
         Address address = new Address.Builder().setCity("New York").setState("New York").setStreet("101").setZipCode("123456").build();
         CustomerServices customerServices = new CustomerServices();
         customerServices.updateCustomerInfo(
                 customerId,"John","Smith", address.getStreet(),
                 address.getCity(), address.getState(), address.getZipCode(), "201234567","123456789","john","demo");
-        CustomerDetailsResponse response = customerServices.getCustomerDetails(customerId).as(CustomerDetailsResponse.class);
 
-        assertEquals("101",response.getAddress().getStreet(),"Last name is not updated");
+        Response response = customerServices.getCustomerDetails(customerId);
+        CustomerDetailsResponse customer = response.as(CustomerDetailsResponse.class);
+
+
+
+        assertEquals(200,response.getStatusCode());
+        assertEquals("101",customer.getAddress().getStreet(),"Street is not updated");
 
 
     }
@@ -371,12 +403,13 @@ public class APITests {
     public void testGetCustomerPositions() {
 
         AccountsServices accountsServices = new AccountsServices();
-        accountsServices.cleanDB();
-        accountsServices.login("john", "demo");
+        
+        
 
         Response response = new PositionServices().getCustomerPositions(customerId);
         List<PositionResponse> positions = response.jsonPath().getList(".", PositionResponse.class);
 
+        assertEquals(200,response.getStatusCode());
         assertAll(positions.stream().map(position ->
                 () -> assertEquals(customerId, position.getCustomerId(), "The Position's Customer ID is incorrect"))
         );
@@ -390,8 +423,8 @@ public class APITests {
     public void testBuyPosition() {
 
         AccountsServices accountsServices = new AccountsServices();
-        accountsServices.cleanDB();
-        accountsServices.login("john", "demo");
+        
+        
 
         Response response = new PositionServices().buyPosition(
                 customerId, accountId,"TestPosition","TP",32, BigDecimal.valueOf(1050.55));
@@ -399,6 +432,7 @@ public class APITests {
         List<PositionResponse> positions = response.jsonPath().getList(".", PositionResponse.class);
         PositionResponse newPosition = positions.getLast();
 
+        assertEquals(200,response.getStatusCode());
         assertEquals("TestPosition", newPosition.getName(), "The New Position is incorrect");
 
     }
@@ -410,8 +444,8 @@ public class APITests {
     public void testSellPosition() {
 
         AccountsServices accountsServices = new AccountsServices();
-        accountsServices.cleanDB();
-        accountsServices.login("john", "demo");
+        
+        
 
         PositionServices positionServices = new PositionServices();
         List<PositionResponse> originalPositions = positionServices.getCustomerPositions(customerId).jsonPath().getList(".", PositionResponse.class);
@@ -425,6 +459,7 @@ public class APITests {
         int newPositionsSize = newPositions.size();
         PositionResponse lastNewPosition = newPositions.getLast();
 
+        assertEquals(200,response.getStatusCode());
         assertAll(
                 () -> assertEquals(1, (originalPositionsSize-newPositionsSize), "The Position is not Sold"),
                 () -> assertTrue(lastNewPosition.getPositionId() != lastPosition.getPositionId())
@@ -438,15 +473,17 @@ public class APITests {
     public void testGetPositionByID() {
 
         AccountsServices accountsServices = new AccountsServices();
-        accountsServices.cleanDB();
-        accountsServices.login("john", "demo");
+        
+        
 
         PositionServices positionServices = new PositionServices();
         List<PositionResponse> originalPositions = positionServices.getCustomerPositions(customerId).jsonPath().getList(".", PositionResponse.class);
         int lastPositionID = originalPositions.getLast().getPositionId();
 
-        PositionResponse position = positionServices.getPositionByID(lastPositionID).as(PositionResponse.class);
+        Response response = positionServices.getPositionByID(lastPositionID);
+        PositionResponse position = response.as(PositionResponse.class);
 
+        assertEquals(200,response.getStatusCode());
         assertEquals(lastPositionID, position.getPositionId(), "The Position is not Correct");
 
     }
@@ -458,8 +495,8 @@ public class APITests {
     public void testGetPositionByIdAndDateRange() {
 
         AccountsServices accountsServices = new AccountsServices();
-        accountsServices.cleanDB();
-        accountsServices.login("john", "demo");
+        
+        
 
         PositionServices positionServices = new PositionServices();
         Response response = positionServices
@@ -478,13 +515,11 @@ public class APITests {
 
         Long id = (long) accountId;
         AccountsServices accountsServices = new AccountsServices();
-        accountsServices.cleanDB();
-        accountsServices.initializeDB();
         Response response = accountsServices.login("john", "demo");
         CustomerDetailsResponse customer = response.as(CustomerDetailsResponse.class);
 
         accountsServices.deposit(accountId,5000);
-        Response loanResponse = accountsServices.requestLoan(customer.getId(),10000,1000,id);
+        Response loanResponse = accountsServices.requestLoan(customer.getId(),1000,10,accountId);
         LoanResponse loan = loanResponse.as(LoanResponse.class);
 
         assertEquals(200,loanResponse.getStatusCode());

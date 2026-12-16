@@ -2,6 +2,7 @@ package com.parabank.base;
 
 import com.parabank.utilities.config.ConfigReader;
 import com.parabank.utilities.filters.LoggingFilter;
+import io.qameta.allure.restassured.AllureRestAssured;
 import io.restassured.RestAssured;
 import io.restassured.http.ContentType;
 import io.restassured.response.Response;
@@ -17,7 +18,7 @@ public class BaseService {
 
 
     static {
-        RestAssured.filters(new LoggingFilter());
+        RestAssured.filters(new LoggingFilter(), new AllureRestAssured());
     }
 
     protected RequestSpecification spec() {

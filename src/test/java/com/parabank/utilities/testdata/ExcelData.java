@@ -11,6 +11,7 @@ import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.OutputStream;
+import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Stream;
@@ -18,7 +19,11 @@ import java.util.stream.Stream;
 import static com.parabank.utilities.testdata.ExcelUtilities.*;
 
 public class ExcelData {
-    private static final String EXCEL_PATH = "C:/Users/omar/IdeaProjects/ParaBank-API-Automation-Testing/src/test/resources/testdata/"+ ConfigReader.get("test.data.name");
+    private static final String EXCEL_PATH = Paths.get(
+                    ConfigReader.get("test.data.dir"),
+                    ConfigReader.get("test.data.name"))
+            .toAbsolutePath()
+            .toString();
     private static final String SHEET_NAME = ConfigReader.get("sheet.name");
     private static final int STARTING_ROW = ConfigReader.getInt("starting.row");
     private static final int ENDING_ROW = ConfigReader.getInt("ending.row");
