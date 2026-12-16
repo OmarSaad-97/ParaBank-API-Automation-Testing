@@ -471,4 +471,26 @@ public class APITests {
 
     }
 
+    @Test
+    @Tag("Accounts")
+    @DisplayName("Request Loan")
+    public void testRequestLoan() {
+
+        AccountsServices accountsServices = new AccountsServices();
+        accountsServices.cleanDB();
+        accountsServices.initializeDB();
+        Response response = accountsServices.login("john", "demo");
+        CustomerDetailsResponse customer = response.as(CustomerDetailsResponse.class);
+
+        accountsServices.deposit(accountId,5000);
+        Response loanResponse = accountsServices.requestLoan(customer.getId(),10000,1000,accountId);
+        LoanResponse loan = loanResponse.as(LoanResponse.class);
+
+        assertAll(
+                () -> assertTrue(loan.isApproved()),
+                () -> assertEquals(200,loanResponse.getStatusCode())
+        );
+
+    }
+
 }

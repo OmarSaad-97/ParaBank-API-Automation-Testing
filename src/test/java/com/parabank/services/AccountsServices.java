@@ -51,7 +51,6 @@ public class AccountsServices extends BaseService {
         return get(ACCOUNTS_BASE_PATH + accountID + "/transactions/onDate/"+ onDate);
     }
 
-    //Account type (0 CHECKING,1 SAVINGS,2 LOAN)
     public Response createAccount(int customerId, AccountType type, int fromAccountId) {
         return post("/createAccount"
                 ,Map.of("customerId",customerId,"newAccountType",type.code(),"fromAccountId" , fromAccountId));
@@ -72,6 +71,11 @@ public class AccountsServices extends BaseService {
 
     public Response payBill(int accountId,double amount,Object payload) {
         return post("/billpay", Map.of("accountId",accountId,"amount",amount),payload);
+    }
+
+    public Response requestLoan(int customerId  ,double amount, double downPayment ,int fromAccountId) {
+        return post("/requestLoan",
+                Map.of("customerId",customerId,"amount",amount,"downPayment",downPayment,"fromAccountId",fromAccountId));
     }
 
 }
