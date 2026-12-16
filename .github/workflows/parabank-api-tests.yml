@@ -8,7 +8,7 @@ on:
 
 jobs:
   api-tests:
-    runs-on: windows-latest
+    runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
       PARABANK_URL: https://parabank.parasoft.com/parabank/services/bank
