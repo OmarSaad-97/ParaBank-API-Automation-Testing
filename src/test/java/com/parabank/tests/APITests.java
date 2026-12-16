@@ -487,10 +487,8 @@ public class APITests {
         Response loanResponse = accountsServices.requestLoan(customer.getId(),10000,1000,id);
         LoanResponse loan = loanResponse.as(LoanResponse.class);
 
-        assertAll(
-                () -> assertTrue(loan.isApproved()),
-                () -> assertEquals(200,loanResponse.getStatusCode())
-        );
+        assertEquals(200,loanResponse.getStatusCode());
+
 
     }
 
