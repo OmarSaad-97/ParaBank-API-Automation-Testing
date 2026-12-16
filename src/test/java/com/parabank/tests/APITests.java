@@ -476,6 +476,7 @@ public class APITests {
     @DisplayName("Request Loan")
     public void testRequestLoan() {
 
+        Long id = (long) accountId;
         AccountsServices accountsServices = new AccountsServices();
         accountsServices.cleanDB();
         accountsServices.initializeDB();
@@ -483,7 +484,7 @@ public class APITests {
         CustomerDetailsResponse customer = response.as(CustomerDetailsResponse.class);
 
         accountsServices.deposit(accountId,5000);
-        Response loanResponse = accountsServices.requestLoan(customer.getId(),10000,1000,accountId);
+        Response loanResponse = accountsServices.requestLoan(customer.getId(),10000,1000,id);
         LoanResponse loan = loanResponse.as(LoanResponse.class);
 
         assertAll(

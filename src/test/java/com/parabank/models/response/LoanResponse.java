@@ -6,7 +6,7 @@ public class LoanResponse {
         private String loanProviderName;
         private boolean approved;
         private String message;
-        private long accountId;
+        private Long accountId;
 
         // Required by Jackson (used by REST Assured when deserializing)
         public LoanResponse() {
@@ -48,7 +48,7 @@ public class LoanResponse {
             return accountId;
         }
 
-        public void setAccountId(long accountId) {
+        public void setAccountId(Long accountId) {
             this.accountId = accountId;
         }
 

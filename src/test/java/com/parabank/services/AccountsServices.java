@@ -73,7 +73,7 @@ public class AccountsServices extends BaseService {
         return post("/billpay", Map.of("accountId",accountId,"amount",amount),payload);
     }
 
-    public Response requestLoan(int customerId  ,double amount, double downPayment ,int fromAccountId) {
+    public Response requestLoan(int customerId  ,double amount, double downPayment ,Long fromAccountId) {
         return post("/requestLoan",
                 Map.of("customerId",customerId,"amount",amount,"downPayment",downPayment,"fromAccountId",fromAccountId));
     }
