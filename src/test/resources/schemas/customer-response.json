@@ -1,0 +1,18 @@
+{
+  "type": "object",
+  "required": ["id", "firstName", "lastName", "address"],
+  "properties": {
+    "id":        { "type": "integer" },
+    "firstName": { "type": "string" },
+    "lastName":  { "type": "string" },
+    "address": {
+      "type": ["object", "null"],
+      "properties": {
+        "street":  { "type": ["string", "null"] },
+        "city":    { "type": ["string", "null"] },
+        "state":   { "type": ["string", "null"] },
+        "zipCode": { "type": ["string", "null"] }
+      }
+    }
+  }
+}
