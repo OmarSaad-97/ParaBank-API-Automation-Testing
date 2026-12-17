@@ -322,6 +322,7 @@ public class APITests {
 
 
     @Test
+    @Tag("Accounts")
     @DisplayName("Paying a Bill")
     public void testPayBill()
     {
@@ -501,7 +502,6 @@ public class APITests {
     }
 
     @Test
-    @Disabled
     @Tag("Positions")
     @DisplayName("Display a Position by ID Within Date Range (Bugged)")
     public void testGetPositionByIdAndDateRange() {

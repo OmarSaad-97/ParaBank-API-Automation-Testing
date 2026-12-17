@@ -22,8 +22,8 @@ The tests call the ParaBank REST API for:
 - **Customers**: details, accounts, update
 - **Positions**: buy, sell, list, lookup by ID
 - **Schemas**: account, customer, and transaction responses are checked against JSON Schemas
+- **Manual tests**: 10 scenarios and 31 manual test cases, with 7 defect reports, in `docs/manual-tests/`
 
-One position test (lookup by ID within a date range) is disabled. See [Known limitations](#known-limitations).
 
 ## Project structure
 
@@ -32,6 +32,8 @@ ParaBank-API-Automation-Testing/
 ├── pom.xml
 ├── Readme.md
 ├── .github/workflows/parabank-api-tests.yml   # GitHub Actions CI
+├── docs/
+│   └── manual-tests/        # manual test cases (Excel + Markdown) and defect reports
 └── src/test/
     ├── java/com/parabank/
     │   ├── base/          # BaseService: shared REST Assured request spec and filters
@@ -45,7 +47,7 @@ ParaBank-API-Automation-Testing/
     │       ├── enums/     # AccountType
     │       ├── filters/   # LoggingFilter: logs each request and response
     │       ├── helpers/   # HelperMethods: date conversion
-    │       ├── logging/   # TestLogging is registered with @ExtendWith
+    │       ├── logging/   # TestLogging: sets the per-test name in the log context (attached with @ExtendWith)
     │       └── testdata/  # ExcelData (test data providers), ExcelUtilities (sheet reader)
     └── resources/
         ├── config.properties
@@ -120,6 +122,15 @@ Each worksheet has a header row. Tests read cells by column name, so the column 
 
 The `Case` column is an ID that appears in the test name, so a failing run shows which row failed (for example `DEP-02: deposit 1500.5 into account 12345`).
 
+### Negative deposit rows (expected failures)
+
+The `Deposits` sheet includes negative test data: a zero amount and a negative amount. These rows are expected to **fail** until the defects are fixed:
+
+- **Negative amount (BUG-01):** ParaBank returns 200 and reports a deposit to account #12346, not the account requested. The balance of account 12345 does not change, so the test's balance assertion fails.
+- **Zero amount (BUG-02):** ParaBank returns 200 with a success message. The balance does not change, so the balance assertion passes. The test does not check the response message, so this row passes even though the message is misleading. Add a message assertion if you want this case to fail until the defect is fixed.
+
+See [`docs/manual-tests/bug-reports.md`](docs/manual-tests/bug-reports.md) for the full reports.
+
 To add a case, add a row to the sheet and run the test. No code changes are needed.
 
 Keep the date columns formatted as **Text**. Excel turns a value such as `12-12-2025` into a date when it is typed, and the reader then gets a different string.
@@ -147,11 +158,21 @@ A negative test checks that the validator is active. It passes a schema that req
 | `mvn allure:report` | Generate the Allure report from the last run |
 | `mvn allure:serve` | Generate the report and open it in a browser |
 
+The suite is expected to report a failure for the negative deposit row (BUG-01) until that defect is fixed. A failure here means the defect is still present, not that the test is broken.
+
 ## Reports and logs
 
 - **Allure results:** `target/allure-results/`
 - **Allure report:** `target/allure-reports/index.html`
 - **Logs:** `target/logs/automation.log` (rolled daily and by size)
+
+## Manual tests
+
+The manual test cases are in `docs/manual-tests/`:
+
+- [`README.md`](docs/manual-tests/README.md): scenarios and test cases, with the actual result and status of each case. The **Automated** column links each case to its automated test.
+- [`ParaBank-Manual-Test-Cases.xlsx`](docs/manual-tests/ParaBank-Manual-Test-Cases.xlsx): the working copy with formatting and the status column.
+- [`bug-reports.md`](docs/manual-tests/bug-reports.md): seven defect reports from the failing cases.
 
 ## Test data and shared state
 
@@ -169,7 +190,7 @@ The workflow in `.github/workflows/parabank-api-tests.yml` runs on pushes to `ma
 2. Resets the demo database (`db.htm?action=INIT`).
 3. Checks that the `john` login works.
 4. Runs `mvn -B clean test`, with `BASE_URI`, `LOGIN_USERNAME`, and `LOGIN_PASSWORD` set as environment variables.
-5. Generates the Allure report.
+5. Generates the Allure report. The report is published even when tests fail, because those steps use `if: always()`.
 6. Uploads the Allure results and the logs as build artifacts.
 
 ## Adding a new API test
@@ -191,8 +212,8 @@ The workflow in `.github/workflows/parabank-api-tests.yml` runs on pushes to `ma
 
 ## Known limitations
 
-- **One test is disabled.** `testGetPositionByIdAndDateRange` is marked as bugged and is `@Disabled`.
 - **Excel data is currently read from one workbook.** Only the deposit and transaction-date tests use it. JSON and CSV sources are not implemented yet.
+- **Open defects.** ParaBank accepts a negative deposit and applies it to another account (BUG-01, which fails the data-driven deposit test). It also accepts zero amounts and allows withdrawals, transfers, and bill payments above the balance (BUG-02 to BUG-06). Those overdraft and zero-amount cases are covered by manual tests only, so no automated test fails for them. See [`bug-reports.md`](docs/manual-tests/bug-reports.md) for all seven reports.
 
 ## Troubleshooting
 
