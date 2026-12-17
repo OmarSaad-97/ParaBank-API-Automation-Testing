@@ -9,7 +9,11 @@ import com.parabank.services.PositionServices;
 import com.parabank.utilities.config.ConfigReader;
 import com.parabank.utilities.enums.AccountType;
 import com.parabank.utilities.helpers.HelperMethods;
+import com.parabank.utilities.logging.TestLogging;
 import io.restassured.response.Response;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.api.*;
 
 import java.math.BigDecimal;
@@ -23,17 +27,20 @@ import static com.parabank.utilities.helpers.HelperMethods.convertDateToLocalDat
 import static org.junit.jupiter.api.Assertions.*;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
+@ExtendWith(TestLogging.class)
 public class APITests {
 
     int accountId = ConfigReader.getInt("account.id");
     int customerId = ConfigReader.getInt("customer.id");
+    static final String LOGIN_USERNAME = ConfigReader.get("login.username");
+    static final String LOGIN_PASSWORD = ConfigReader.get("login.password");
 
     @BeforeEach
     public void setup() {
 
         AccountsServices accountsServices = new AccountsServices();
         accountsServices.cleanDB();
-        accountsServices.login("john", "demo");
+        accountsServices.login(LOGIN_USERNAME, LOGIN_PASSWORD);
         
     }
 
@@ -43,7 +50,7 @@ public class APITests {
     {
 
         AccountsServices accountsServices = new AccountsServices();
-        Response response = accountsServices.login("john", "demo");
+        Response response = accountsServices.login(LOGIN_USERNAME, LOGIN_PASSWORD);
         CustomerDetailsResponse account = response.as(CustomerDetailsResponse.class);
 
         assertEquals(200,response.getStatusCode());
@@ -129,22 +136,22 @@ public class APITests {
     }
 
 
-    @Test
+    @ParameterizedTest(name = "{0}: deposit {2} into account {1}")
+    @MethodSource("com.parabank.utilities.testdata.ExcelData#depositCases")
     @Tag("Accounts")
-    @DisplayName("Deposit Money into Account")
-    public void testDeposit()
+    @Tag("DataDriven")
+    @DisplayName("Deposit Money into Account (data from Excel)")
+    public void testDeposit(String caseId, int targetAccountId, double amount, String description)
     {
-
         AccountsServices accountsServices = new AccountsServices();
-        
-        
-        double oldBalance = accountsServices.getAccountByID(accountId).as(AccountResponse.class).getBalance();
-        Response response = accountsServices.deposit(accountId, 5000);
-        double newBalance = accountsServices.getAccountByID(accountId).as(AccountResponse.class).getBalance();
 
-        assertEquals(200,response.getStatusCode());
-        assertEquals(5000,Math.abs(oldBalance-newBalance),"Account balance is incorrect");
+        double oldBalance = accountsServices.getAccountByID(targetAccountId).as(AccountResponse.class).getBalance();
+        Response response = accountsServices.deposit(targetAccountId, amount);
+        double newBalance = accountsServices.getAccountByID(targetAccountId).as(AccountResponse.class).getBalance();
 
+        assertEquals(200, response.getStatusCode(), caseId + ": unexpected status code");
+        assertEquals(amount, newBalance - oldBalance, 0.01,
+                caseId + " (" + description + "): balance did not change by the deposit amount");
     }
 
 
@@ -179,54 +186,58 @@ public class APITests {
     @DisplayName("Display Transactions Within a Date Range")
     public void testGetTransactionsByDateRange()
     {
-        LocalDate fromDate = LocalDate.of(2026,1,1);
-        LocalDate toDate = LocalDate.of(2027,12,20);
+        // Window is relative to today, using UTC to match how transaction dates are converted
+        LocalDate today = LocalDate.now(ZoneOffset.UTC);
+        LocalDate fromDate = today.minusYears(2);
+        LocalDate toDate = today.plusDays(1);   // +1 day covers any timezone difference on the server
+        DateTimeFormatter apiFormat = DateTimeFormatter.ofPattern("MM-dd-yyyy");
+
         AccountsServices accountsServices = new AccountsServices();
-        
-        
-        Response response = accountsServices.getTransactionsByDateRange(accountId,
-                (fromDate.format(DateTimeFormatter.ofPattern("MM-dd-yyyy")))
-                ,(toDate.format(DateTimeFormatter.ofPattern("MM-dd-yyyy"))));
-        List<TransactionResponse> responseList = response.jsonPath().getList(".",TransactionResponse.class);
+        Response response = accountsServices.getTransactionsByDateRange(accountId, fromDate.format(apiFormat), toDate.format(apiFormat));
+        List<TransactionResponse> responseList = response.jsonPath().getList(".", TransactionResponse.class);
 
+        List<LocalDate> dates = responseList.stream()
+                .map(transaction -> HelperMethods.convertDateToLocalDate(transaction.getDate()))
+                .toList();
 
-
-        List<String> unixDates = responseList.stream().map(TransactionResponse::getDate).toList();
-        List<LocalDate> dates = unixDates.stream().map(HelperMethods::convertDateToLocalDate).toList();
-
-        assertEquals(200,response.getStatusCode());
-        assertFalse(responseList.isEmpty());
-        assertAll(dates.stream().map(date -> () -> assertTrue(date.isAfter(fromDate) && date.isBefore(toDate),
-                "Transaction Date is not between " + fromDate + " and " + toDate)));
+        assertEquals(200, response.getStatusCode());
+        assertFalse(responseList.isEmpty(),
+                "No transactions returned between " + fromDate + " and " + toDate);
+        assertAll(dates.stream().map(date -> () -> assertTrue(
+                !date.isBefore(fromDate) && !date.isAfter(toDate),
+                "Transaction date " + date + " is not between " + fromDate + " and " + toDate)));
 
     }
 
-
-    @Test
+    /**
+     * Verifies that the transactions-by-date endpoint returns only transactions
+     * posted on the requested calendar date.
+     * <p>
+     * Request format: the search date is sent as {@code MM-dd-yyyy}.
+     * Response format: each transaction date is a Unix epoch timestamp in milliseconds,
+     * converted to a UTC date ({@code yyyy-MM-dd}) before comparison.
+     * <p>
+     * Test data: {@code SearchDate} and {@code ExpectedDate} columns of the
+     * {@code TransactionDates} sheet in {@code Data.xlsx}.
+     */
+    @ParameterizedTest(name = "{0}: transactions on {1}")
+    @MethodSource("com.parabank.utilities.testdata.ExcelData#transactionDateCases")
     @Tag("Transactions")
-    @DisplayName("Display Transactions By Date")
-    public void testGetTransactionsByDate()
+    @Tag("DataDriven")
+    @DisplayName("Display Transactions By Date (data from Excel)")
+    public void testGetTransactionsByDate(String caseId, String searchDate, String expectedDate)
     {
-
-        //String searchDate = LocalDate.now(ZoneOffset.UTC).format(DateTimeFormatter.ofPattern("MM-dd-yyyy"));
-        String searchDate = "12-12-2025";
-        //String expectedDate = LocalDate.now(ZoneOffset.UTC).format(DateTimeFormatter.ofPattern("yyyy-MM-dd"));
-        String expectedDate = "2025-12-12";
-
         AccountsServices accountsServices = new AccountsServices();
-        
-        
-        Response response = accountsServices.getTransactionsByDate(accountId,searchDate);
-        List<TransactionResponse> transactions = response.jsonPath().getList(".",TransactionResponse.class);
 
-        assertEquals(200,response.getStatusCode());
-        assertFalse(transactions.isEmpty(), "No transactions returned");
+        Response response = accountsServices.getTransactionsByDate(accountId, searchDate);
+        List<TransactionResponse> transactions = response.jsonPath().getList(".", TransactionResponse.class);
+
+        assertEquals(200, response.getStatusCode());
+        assertFalse(transactions.isEmpty(), caseId + ": no transactions returned");
         assertAll(transactions.stream()
                 .map(transaction -> () -> assertEquals(expectedDate,
-                        convertDateToLocalDateS(transaction.getDate())
-                        ,"Transaction no. "+transaction.getId()+", date is not equal to search date.")));
-
-
+                        convertDateToLocalDateS(transaction.getDate()),
+                        "Transaction no. " + transaction.getId() + ", date is not equal to search date.")));
     }
 
 
@@ -383,7 +394,7 @@ public class APITests {
         CustomerServices customerServices = new CustomerServices();
         customerServices.updateCustomerInfo(
                 customerId,"John","Smith", address.getStreet(),
-                address.getCity(), address.getState(), address.getZipCode(), "201234567","123456789","john","demo");
+                address.getCity(), address.getState(), address.getZipCode(), "201234567","123456789",LOGIN_USERNAME, LOGIN_PASSWORD);
 
         Response response = customerServices.getCustomerDetails(customerId);
         CustomerDetailsResponse customer = response.as(CustomerDetailsResponse.class);
@@ -515,7 +526,7 @@ public class APITests {
 
         Long id = (long) accountId;
         AccountsServices accountsServices = new AccountsServices();
-        Response response = accountsServices.login("john", "demo");
+        Response response = accountsServices.login(LOGIN_USERNAME, LOGIN_PASSWORD);
         CustomerDetailsResponse customer = response.as(CustomerDetailsResponse.class);
 
         accountsServices.deposit(accountId,5000);

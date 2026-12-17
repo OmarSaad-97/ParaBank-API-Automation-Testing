@@ -11,7 +11,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
-      PARABANK_URL: https://parabank.parasoft.com/parabank/services/bank
+      BASE_URI: https://parabank.parasoft.com/parabank/services/bank
+      LOGIN_USERNAME: john
+      LOGIN_PASSWORD: demo
 
     steps:
       - name: Check out code

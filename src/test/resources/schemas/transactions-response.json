@@ -1,0 +1,13 @@
+{
+  "type": "array",
+  "items": {
+    "type": "object",
+    "required": ["id", "accountId", "type", "amount"],
+    "properties": {
+      "id":        { "type": "integer" },
+      "accountId": { "type": "integer" },
+      "type":      { "type": "string" },
+      "amount":    { "type": "number" }
+    }
+  }
+}

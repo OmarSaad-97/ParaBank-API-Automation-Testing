@@ -11,8 +11,8 @@
         </Console>
 
         <RollingFile name="File"
-                     fileName="${LOG_DIR}/automation.log"
-                     filePattern="${LOG_DIR}/automation-%d{yyyy-MM-dd}-%i.log.gz">
+                     fileName="${LOG_DIR}/Parabank-Tests.log"
+                     filePattern="${LOG_DIR}/Parabank-Tests-%d{yyyy-MM-dd}-%i.log.gz">
             <PatternLayout pattern="${LOG_PATTERN}"/>
             <Policies>
                 <TimeBasedTriggeringPolicy/>
