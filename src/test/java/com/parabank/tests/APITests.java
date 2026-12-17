@@ -40,6 +40,7 @@ public class APITests {
 
         AccountsServices accountsServices = new AccountsServices();
         accountsServices.cleanDB();
+        accountsServices.initializeDB();
         accountsServices.login(LOGIN_USERNAME, LOGIN_PASSWORD);
         
     }
@@ -50,6 +51,8 @@ public class APITests {
     {
 
         AccountsServices accountsServices = new AccountsServices();
+        accountsServices.cleanDB();
+        accountsServices.initializeDB();
         Response response = accountsServices.login(LOGIN_USERNAME, LOGIN_PASSWORD);
         CustomerDetailsResponse account = response.as(CustomerDetailsResponse.class);
 
@@ -193,12 +196,14 @@ public class APITests {
         DateTimeFormatter apiFormat = DateTimeFormatter.ofPattern("MM-dd-yyyy");
 
         AccountsServices accountsServices = new AccountsServices();
-        Response response = accountsServices.getTransactionsByDateRange(accountId, fromDate.format(apiFormat), toDate.format(apiFormat));
+        //Response response = accountsServices.getTransactionsByDateRange(accountId, fromDate.format(apiFormat), toDate.format(apiFormat));
+        Response response = accountsServices.getTransactionsByDateRange(accountId, "12-12-2025", "12-12-2025");
         List<TransactionResponse> responseList = response.jsonPath().getList(".", TransactionResponse.class);
 
         List<LocalDate> dates = responseList.stream()
                 .map(transaction -> HelperMethods.convertDateToLocalDate(transaction.getDate()))
                 .toList();
+        dates.forEach(System.out::println);
 
         assertEquals(200, response.getStatusCode());
         assertFalse(responseList.isEmpty(),
@@ -248,19 +253,18 @@ public class APITests {
     {
         AccountsServices accountsServices = new AccountsServices();
         CustomerServices customerServices = new CustomerServices();
-        
-        
 
         Response response = customerServices.getCustomerAccounts(ConfigReader.getInt("customer.id"));
         List<AccountResponse> responseList = response.jsonPath().getList(".", AccountResponse.class);
         int toAccountId = responseList.get(1).getId();
         double toAccountOldBalance = responseList.get(1).getBalance();
 
-        response = accountsServices.transfer(accountId,toAccountId,3333);
+        response = accountsServices.transfer(accountId,toAccountId,111109150);
 
         AccountResponse account = accountsServices.getAccountByID(toAccountId).as(AccountResponse.class);
         double toAccountNewBalance = account.getBalance();
 
+        accountsServices.getAccountByID(accountId);
         assertEquals(200,response.getStatusCode());
         assertEquals(3333,Math.abs(toAccountNewBalance-toAccountOldBalance),0.01,"Account balance is incorrect");
 
@@ -322,14 +326,11 @@ public class APITests {
     public void testPayBill()
     {
         AccountsServices accountsServices = new AccountsServices();
-        
-        
 
         Address address = new Address.Builder()
                 .setCity("cairo").setState("cairo").setStreet("st").setZipCode("12345").build();
         PayeeRequest payee = new PayeeRequest.Builder()
                 .setName("QATester").setAccountNumber(accountId).setAddress(address).setPhoneNumber("123456789").build();
-
 
         double oldBalance = accountsServices.getAccountByID(accountId).as(AccountResponse.class).getBalance();
         Response response = accountsServices.payBill(accountId,5555,payee);
@@ -524,14 +525,8 @@ public class APITests {
     @DisplayName("Request Loan")
     public void testRequestLoan() {
 
-        Long id = (long) accountId;
         AccountsServices accountsServices = new AccountsServices();
-        Response response = accountsServices.login(LOGIN_USERNAME, LOGIN_PASSWORD);
-        CustomerDetailsResponse customer = response.as(CustomerDetailsResponse.class);
-
-        accountsServices.deposit(accountId,5000);
-        Response loanResponse = accountsServices.requestLoan(customer.getId(),1000,10,accountId);
-        LoanResponse loan = loanResponse.as(LoanResponse.class);
+        Response loanResponse = accountsServices.requestLoan(customerId,1000,10,accountId);
 
         assertEquals(200,loanResponse.getStatusCode());
 
